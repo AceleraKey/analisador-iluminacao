@@ -1,6 +1,12 @@
-import { eq } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { 
+  InsertUser, users, 
+  analyses, InsertAnalysis, Analysis,
+  environments, InsertEnvironment, Environment,
+  circuits, InsertCircuit, Circuit,
+  switches, InsertSwitch, Switch
+} from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -85,4 +91,91 @@ export async function getUser(id: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// ============= Análises =============
+
+export async function createAnalysis(analysis: InsertAnalysis): Promise<Analysis> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(analyses).values(analysis);
+  const result = await db.select().from(analyses).where(eq(analyses.id, analysis.id!)).limit(1);
+  return result[0];
+}
+
+export async function getAnalysis(id: string): Promise<Analysis | undefined> {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(analyses).where(eq(analyses.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserAnalyses(userId: string): Promise<Analysis[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(analyses)
+    .where(eq(analyses.userId, userId))
+    .orderBy(desc(analyses.createdAt));
+}
+
+export async function updateAnalysis(id: string, data: Partial<InsertAnalysis>): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(analyses).set(data).where(eq(analyses.id, id));
+}
+
+// ============= Ambientes =============
+
+export async function createEnvironment(environment: InsertEnvironment): Promise<Environment> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(environments).values(environment);
+  const result = await db.select().from(environments).where(eq(environments.id, environment.id!)).limit(1);
+  return result[0];
+}
+
+export async function getAnalysisEnvironments(analysisId: string): Promise<Environment[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(environments).where(eq(environments.analysisId, analysisId));
+}
+
+// ============= Circuitos =============
+
+export async function createCircuit(circuit: InsertCircuit): Promise<Circuit> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(circuits).values(circuit);
+  const result = await db.select().from(circuits).where(eq(circuits.id, circuit.id!)).limit(1);
+  return result[0];
+}
+
+export async function getAnalysisCircuits(analysisId: string): Promise<Circuit[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(circuits).where(eq(circuits.analysisId, analysisId));
+}
+
+// ============= Interruptores =============
+
+export async function createSwitch(switchData: InsertSwitch): Promise<Switch> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(switches).values(switchData);
+  const result = await db.select().from(switches).where(eq(switches.id, switchData.id!)).limit(1);
+  return result[0];
+}
+
+export async function getAnalysisSwitches(analysisId: string): Promise<Switch[]> {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(switches).where(eq(switches.analysisId, analysisId));
+}
